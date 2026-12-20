@@ -7,14 +7,14 @@ A [Claude Code plugin marketplace](https://code.claude.com/docs/en/plugins/creat
 In Claude Code:
 
 ```
-/plugin marketplace add cloudticon/skills
+/plugin marketplace add cloudticon/claude-plugins
 /plugin install ct@cloudticon
 ```
 
 or from a shell:
 
 ```bash
-claude plugin marketplace add cloudticon/skills
+claude plugin marketplace add cloudticon/claude-plugins
 claude plugin install ct@cloudticon
 ```
 
@@ -25,7 +25,7 @@ To install it for everyone working in a repository, add to the repository's `.cl
 ```json
 {
   "extraKnownMarketplaces": {
-    "cloudticon": { "source": { "source": "github", "repo": "cloudticon/skills" } }
+    "cloudticon": { "source": { "source": "github", "repo": "cloudticon/claude-plugins" } }
   },
   "enabledPlugins": { "ct@cloudticon": true }
 }
@@ -51,8 +51,8 @@ Cloud sessions are ephemeral; to have the skills in every session of a cloud env
 By hand:
 
 ```bash
-git clone --depth 1 https://github.com/cloudticon/skills.git /tmp/ct-skills
-for d in /tmp/ct-skills/plugins/ct/skills/*/; do
+git clone --depth 1 https://github.com/cloudticon/claude-plugins.git /tmp/claude-plugins
+for d in /tmp/claude-plugins/plugins/ct/skills/*/; do
   cp -r "$d" ~/.claude/skills/ct-$(basename "$d")   # or .claude/skills/ in a project
 done
 ```

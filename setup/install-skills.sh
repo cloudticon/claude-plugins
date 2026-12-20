@@ -6,7 +6,7 @@
 # session started in that environment has the skills.
 set -u
 
-REPO_URL="https://github.com/cloudticon/skills.git"
+REPO_URL="https://github.com/cloudticon/claude-plugins.git"
 REPO_REF="master"
 SRC="$(mktemp -d)"
 DST="${HOME:-/root}/.claude/skills"
