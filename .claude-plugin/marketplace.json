@@ -1,0 +1,17 @@
+{
+  "name": "cloudticon",
+  "description": "Claude Code plugins for Cloudticon: ct, Kubernetes packages written in TypeScript.",
+  "owner": {
+    "name": "Cloudticon",
+    "url": "https://github.com/cloudticon"
+  },
+  "plugins": [
+    {
+      "name": "ct",
+      "source": "./plugins/ct",
+      "description": "Write, check, deploy and deliver ct packages: main.ct authoring, the ct CLI, ct dev, and GitOps with ct lock, ct vendor and ct render.",
+      "category": "devops",
+      "keywords": ["kubernetes", "ct", "cloudticon", "helm", "gitops", "flux", "argocd", "typescript"]
+    }
+  ]
+}
