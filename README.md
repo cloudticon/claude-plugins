@@ -33,8 +33,9 @@ To install it for everyone working in a repository, add to the repository's `.cl
 
 ## The `ct` plugin
 
-| Skill | Use it for |
+| Part | What it does |
 | --- | --- |
+| SessionStart hook | makes the `ct` CLI available (from `PATH`, or downloads the release into the plugin's data directory and puts it on `PATH`), and gives the agent a short ct primer: the full one in a ct project, one line elsewhere |
 | `ct:authoring` | writing `main.ct` and values files: `webApp`, `expose`, `createFactory`, typed primitives, `resource()` for CRDs, imports, packages |
 | `ct:cli` | the work loop (`ct check` → fix → `ct diff` → `ct apply`), every command and flag, diagnostics and exit codes, `ct.lock` |
 | `ct:dev` | `ct dev` and `dev.ct`: file sync, port forwarding, terminal, per-developer namespaces |
@@ -42,13 +43,21 @@ To install it for everyone working in a repository, add to the repository's `.cl
 
 Skills load automatically when a task matches; you can also call them as `/ct:cli` etc.
 
-The skills describe ct with `ct lock`, `ct vendor` and `ct render` (the GitOps release). On older ct versions those commands do not exist.
+### Which ct the hook installs
 
-## Install without the plugin system
+1. `CT_VERSION` from the environment, if set (e.g. `v0.1.0-beta.2`);
+2. otherwise the version in the project's `ct.lock` (`"ct": "v..."`), so renders that check the lock match;
+3. otherwise the latest release.
 
-Cloud sessions are ephemeral; to have the skills in every session of a cloud environment, paste [`setup/install-skills.sh`](setup/install-skills.sh) into the environment's **Setup script** at [claude.ai/code](https://claude.ai/code).
+A `ct` already on `PATH` with the right version is used as is. The download (about 50 MB, from `github.com` and `release-assets.githubusercontent.com`) happens once per version and machine; cloud containers download it at the start of each session unless the environment setup script below installed it. Set `CT_SKIP_INSTALL=1` to never download. The hook never fails a session: if ct cannot be installed, the agent is told why.
 
-By hand:
+## Cloud sessions (claude.ai/code)
+
+Cloud sessions do not add marketplaces that a repository declares, so install ct and the plugin in the **environment**: paste [`setup/cloud-setup.sh`](setup/cloud-setup.sh) into the environment's **Setup script** at [claude.ai/code](https://claude.ai/code), and allow `github.com` and `release-assets.githubusercontent.com` in its network access.
+
+The script installs the `ct` CLI into `/usr/local/bin` (pin it with `CT_VERSION=v0.1.0-beta.2` at the top of the script) and the `ct` plugin. Where the `claude` CLI cannot install plugins, it copies the skills into `~/.claude/skills/ct-*` and the ct primer into `~/.claude/CLAUDE.md` instead.
+
+## Install the skills by hand
 
 ```bash
 git clone --depth 1 https://github.com/cloudticon/claude-plugins.git /tmp/claude-plugins
@@ -63,11 +72,17 @@ done
 .claude-plugin/marketplace.json      # the marketplace: lists the plugins below
 plugins/ct/
   .claude-plugin/plugin.json         # plugin manifest (bump "version" on every change)
+  hooks/
+    hooks.json                       # SessionStart -> session-start.sh
+    session-start.sh                 # make ct available, print the primer
+    install-ct.sh                    # download a ct release (also used by setup/cloud-setup.sh)
+    context.md                       # the ct primer agents get at session start
   skills/
     authoring/  SKILL.md  reference.md  examples.md
     cli/        SKILL.md  reference.md
     dev/        SKILL.md  reference.md
     gitops/     SKILL.md  reference.md
+setup/cloud-setup.sh                 # setup script for cloud environments
 ```
 
 ## Contributing
