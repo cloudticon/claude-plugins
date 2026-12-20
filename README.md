@@ -1,72 +1,77 @@
-# Cloudticon skills
+# Cloudticon plugins for Claude Code
 
-Claude Code skills for [Cloudticon](https://github.com/cloudticon) (CT) — Kubernetes
-manifests defined in TypeScript instead of Helm charts.
+A [Claude Code plugin marketplace](https://code.claude.com/docs/en/plugins/create-marketplace) for [ct](https://github.com/cloudticon/ct): Kubernetes packages written in TypeScript instead of Helm charts.
 
-| Skill | Covers |
-|---|---|
-| `ct-cli` | `ct init`, `ct template`, `ct apply`, `ct delete`, `ct list`, `ct types`, `main.ct`, `values.json` |
-| `ct-dev` | `ct dev`, `dev.ct`, live sync to a pod, port forwarding, dev namespaces |
-| `ct-patterns` | `resource()`, `webApp`, `expose`, `createFactory`, `env`/`vol` helpers, GitHub URL imports |
-
-## Install as a plugin (recommended)
+## Install
 
 In Claude Code:
 
 ```
 /plugin marketplace add cloudticon/skills
-/plugin install cloudticon@cloudticon
+/plugin install ct@cloudticon
 ```
 
-The skills load automatically whenever a task matches their description.
-`/plugin marketplace update cloudticon` pulls later changes.
-
-## Install for every cloud session in an environment
-
-Cloud session containers are ephemeral, so anything copied into `~/.claude/skills`
-by hand disappears with the container. To have the skills present in *every*
-session started in a cloud environment, put them in the environment's **setup
-script** instead.
-
-At [claude.ai/code](https://claude.ai/code), open the environment's settings and
-paste the contents of [`setup/install-skills.sh`](setup/install-skills.sh) into
-the **Setup script** field.
-
-The script runs once per environment; Anthropic then snapshots the filesystem and
-reuses it for later sessions, so startup stays fast. The snapshot is rebuilt when
-you edit the setup script or allowed hosts, and after roughly seven days — that is
-also when the skills are refreshed from `master`. To pull a new version sooner,
-make any edit to the setup script field and save.
-
-The repository is public, so the clone needs no credentials.
-
-## Install manually
-
-Copy the skill directories into your personal or project skills directory:
+or from a shell:
 
 ```bash
-git clone https://github.com/cloudticon/skills.git /tmp/ct-skills
-
-# for every project (personal)
-cp -r /tmp/ct-skills/skills/* ~/.claude/skills/
-
-# or just this project
-mkdir -p .claude/skills && cp -r /tmp/ct-skills/skills/* .claude/skills/
+claude plugin marketplace add cloudticon/skills
+claude plugin install ct@cloudticon
 ```
 
-Restart Claude Code afterwards so the skills are picked up.
+`/plugin marketplace update cloudticon` pulls new versions.
+
+To install it for everyone working in a repository, add to the repository's `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "cloudticon": { "source": { "source": "github", "repo": "cloudticon/skills" } }
+  },
+  "enabledPlugins": { "ct@cloudticon": true }
+}
+```
+
+## The `ct` plugin
+
+| Skill | Use it for |
+| --- | --- |
+| `ct:authoring` | writing `main.ct` and values files: `webApp`, `expose`, `createFactory`, typed primitives, `resource()` for CRDs, imports, packages |
+| `ct:cli` | the work loop (`ct check` → fix → `ct diff` → `ct apply`), every command and flag, diagnostics and exit codes, `ct.lock` |
+| `ct:dev` | `ct dev` and `dev.ct`: file sync, port forwarding, terminal, per-developer namespaces |
+| `ct:gitops` | `ct lock`, `ct vendor`, Release files, `ct render`, Flux and Argo CD, CI verification |
+
+Skills load automatically when a task matches; you can also call them as `/ct:cli` etc.
+
+The skills describe ct with `ct lock`, `ct vendor` and `ct render` (the GitOps release). On older ct versions those commands do not exist.
+
+## Install without the plugin system
+
+Cloud sessions are ephemeral; to have the skills in every session of a cloud environment, paste [`setup/install-skills.sh`](setup/install-skills.sh) into the environment's **Setup script** at [claude.ai/code](https://claude.ai/code).
+
+By hand:
+
+```bash
+git clone --depth 1 https://github.com/cloudticon/skills.git /tmp/ct-skills
+for d in /tmp/ct-skills/plugins/ct/skills/*/; do
+  cp -r "$d" ~/.claude/skills/ct-$(basename "$d")   # or .claude/skills/ in a project
+done
+```
 
 ## Layout
 
 ```
-.claude-plugin/
-  plugin.json        # plugin manifest
-  marketplace.json   # lets this repo serve as its own marketplace
-skills/
-  ct-cli/      SKILL.md  reference.md
-  ct-dev/      SKILL.md  reference.md
-  ct-patterns/ SKILL.md  reference.md  examples.md
+.claude-plugin/marketplace.json      # the marketplace: lists the plugins below
+plugins/ct/
+  .claude-plugin/plugin.json         # plugin manifest (bump "version" on every change)
+  skills/
+    authoring/  SKILL.md  reference.md  examples.md
+    cli/        SKILL.md  reference.md
+    dev/        SKILL.md  reference.md
+    gitops/     SKILL.md  reference.md
 ```
 
-Each `SKILL.md` carries the frontmatter (`name`, `description`) Claude uses to decide
-when to load it; the `reference.md` / `examples.md` files are read on demand.
+## Contributing
+
+- Keep skills in step with the ct README and `docs/` in [cloudticon/ct](https://github.com/cloudticon/ct). Examples in `authoring/examples.md` must pass `ct check`.
+- Bump `version` in `plugins/ct/.claude-plugin/plugin.json` with every change; users on a pinned version get updates only when it changes.
+- Validate before pushing: `claude plugin validate . --strict`.

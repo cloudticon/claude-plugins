@@ -1,0 +1,13 @@
+{
+  "name": "ct",
+  "displayName": "ct (Cloudticon)",
+  "description": "Skills for ct, the Kubernetes package tool that replaces Helm charts with TypeScript: writing main.ct, the CLI work loop, ct dev, and GitOps delivery with Flux or Argo CD.",
+  "version": "0.2.0",
+  "author": {
+    "name": "Cloudticon",
+    "url": "https://github.com/cloudticon"
+  },
+  "homepage": "https://github.com/cloudticon/ct",
+  "repository": "https://github.com/cloudticon/skills",
+  "keywords": ["kubernetes", "ct", "cloudticon", "helm", "gitops", "typescript"]
+}
