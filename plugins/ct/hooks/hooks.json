@@ -1,0 +1,17 @@
+{
+  "description": "Make the ct CLI available in every session and tell the agent how to work with ct packages.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"",
+            "timeout": 180
+          }
+        ]
+      }
+    ]
+  }
+}
