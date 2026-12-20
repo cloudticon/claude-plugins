@@ -47,7 +47,7 @@ git add ct.lock
 ct vendor ../app/deploy -o vendor/github.com/acme/app/deploy
 ```
 
-The copy has the package (no dotfiles) and `vendor/` with its dependencies, so rendering needs no network or credentials. ct only replaces a directory it wrote (`.ct-vendored` marker).
+The copy holds only what renders read (`main.ct` and its local imports, the top-level `values*` files, `ct.lock`) and `vendor/` with its dependencies, so rendering needs no network or credentials. ct only replaces a directory it wrote (`.ct-vendored` marker).
 
 ### 3. Write the Release
 
