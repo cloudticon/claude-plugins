@@ -86,9 +86,9 @@ Each group/version becomes `resources/<group with dashes>/<version>.ts`, importe
 | Exit | Meaning | Action |
 | --- | --- | --- |
 | 0 | success | — |
-| 1 | the code, values, manifests, lock or Release files are wrong (also `not-owned`, `field-conflict`, `empty-render`) | fix what the diagnostic points at |
+| 1 | the code, values, manifests, lock or Release files are wrong, or the cluster rejected a particular object (`forbidden`, `invalid-value`, `not-owned`, `field-conflict`...); also `empty-render` | fix what the diagnostic points at; for `forbidden` check `--context` and RBAC, not the code |
 | 2 | ct was called wrongly | read the usage line and example in the hint |
-| 3 | cluster problem: connection, RBAC, rejection, `namespace-not-found`, `release-locked` | check `--context`, kubeconfig, RBAC; retry `release-locked` later |
+| 3 | the cluster is unreachable or a request failed as a whole (e.g. listing was refused), `namespace-not-found`, `release-locked` | check `--context`, kubeconfig, RBAC; retry `release-locked` later |
 
 ## Reading diagnostics
 

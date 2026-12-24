@@ -131,9 +131,9 @@ Objects deep-merge; arrays and scalars are replaced.
 | Exit | Meaning |
 | --- | --- |
 | 0 | success |
-| 1 | error in code, values, manifests, lock or Release files; `not-owned`, `field-conflict`, `empty-render` |
+| 1 | error in code, values, manifests, lock or Release files, or the cluster rejected a particular object (`forbidden`, `invalid-value`, `missing-field`, `unknown-field`, `unknown-kind`, `not-owned`, `field-conflict`, `error`); `empty-render` |
 | 2 | wrong use of ct (`usage`) |
-| 3 | cluster error; `namespace-not-found`, `release-locked` |
+| 3 | the cluster is unreachable or a request failed as a whole; `namespace-not-found`, `release-locked`; in `ct dev` also any failure that is not a diagnostic |
 
 ## Diagnostic codes
 
@@ -163,7 +163,7 @@ Objects deep-merge; arrays and scalars are replaced.
 | `secret-data` | `ct render` met a Secret with data/stringData |
 | `render-output-too-large` | a package image renders more than 4 MiB after gzip |
 | `namespace-not-found` | target namespace missing (exit 3) |
-| `forbidden` | cluster refused access |
+| `forbidden` | cluster refused access to an object (exit 1) |
 | `not-owned` | existing object belongs to no or another release |
 | `field-conflict` | another field manager owns fields the code sets |
 | `empty-render` | empty render would prune the whole release |

@@ -15,7 +15,7 @@ Rules:
 - Imports are URLs with a tag (`github.com/cloudticon/k8s-factories@v1.1.0`, `github.com/cloudticon/k8s@v1.36.2`) or relative paths inside the package. Do not edit the package cache (`$CT_CACHE_DIR` or `~/.ct/cache/`) or `vendor/`.
 - Prefer the factories `app.web|worker|job|cron|stateful`, `expose.http|ingress` and `createPlatform`. See their options with `ct explain github.com/cloudticon/k8s-factories@v1.1.0 app.web`, and fields of a kind with `ct explain Deployment.spec`. An unknown option fails with `invalid-input` and a hint.
 - Rendering is deterministic: `Date` is fixed and `Math.random()` is seeded.
-- Exit codes: 1 = fix the code/values, 2 = wrong ct call (read the usage hint), 3 = cluster problem.
+- Exit codes: 1 = fix the code/values, or the cluster rejected an object (`forbidden` = check `--context` and RBAC), 2 = wrong ct call (read the usage hint), 3 = cluster unreachable or a request failed as a whole.
 - `ct.lock` pins imports and the ct version (`ct lock`); keep it committed. In a GitOps repository, rendered manifests come from `ct render` (never edit `rendered/` or `vendor/` by hand), or `ct-controller` renders a package image built by `ct build` (a `CtRelease`).
 
 Skills with details: `ct:authoring` (writing main.ct), `ct:cli` (commands, diagnostics), `ct:dev` (ct dev), `ct:gitops` (ct lock, ct vendor, ct render, ct build, CtRelease, Flux, Argo CD).

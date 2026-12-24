@@ -12,7 +12,7 @@ ct dev [flags]                      run from the project directory (main.ct + de
       --delete                      delete the dev release and exit
 ```
 
-Exit codes as for other commands: 1 code or dev.ct problem, 2 usage, 3 cluster.
+Exit codes: 1 a diagnostic (code, values, or an object the cluster rejected), 2 usage, 3 the cluster is unreachable, `namespace-not-found`, `release-locked` or any failure that is not a diagnostic, an error in `dev.ct` included.
 
 ## dev.ct globals
 
