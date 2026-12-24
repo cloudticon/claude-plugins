@@ -142,15 +142,15 @@ jobs:
           chmod +x /usr/local/bin/ct
       - uses: docker/login-action@v3
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      # build and push the application image ghcr.io/acme/app:$TAG first
+      - run: echo "TAG=main-${GITHUB_SHA::7}-$(date +%s)" >> "$GITHUB_ENV"   # sortable, for the Flux ImagePolicy
+      # build and push the application image ghcr.io/acme/app:$TAG here
       - run: |
-          TAG="main-${GITHUB_SHA::7}-$(date +%s)"   # sortable, for the Flux ImagePolicy
           ct build ./deploy --image ghcr.io/acme/app-ct --tag "$TAG" \
             --set image=ghcr.io/acme/app:"$TAG" \
             --source "https://github.com/$GITHUB_REPOSITORY" --revision "$GITHUB_SHA" --push
 ```
 
-Use the same `$TAG` for the application image.
+`$TAG` is the same for the application image and the package image.
 
 ## Install ct-controller
 

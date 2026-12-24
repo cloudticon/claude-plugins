@@ -67,7 +67,7 @@ ct dev --context kind-dev --delete
 
 - `sync.from` must be an existing directory; use `exclude` to leave files out.
 - Imports of `main.ct` and `dev.ct` follow `ct.lock` and `vendor/`, as in the other commands.
-- `app.*` factories run pods as non-root without capabilities. A dev image that runs as root (such as `node:22-alpine`) then does not start: write `runAsUser: Values.runAsUser ?? undefined` in `main.ct`, declare `"runAsUser": null` in the values file and set the uid in `config({ values: { runAsUser: 1000 } })`.
+- `app.*` factories run pods as non-root without capabilities. A dev image that runs as root (such as `node:22-alpine`) then does not start: write `runAsUser: Values.runAsUser ?? undefined` in `main.ct`, declare `"runAsUser": null` in the values file and set the uid in `config({ values: { runAsUser: 1000 } })`. File sync writes as that user too, so `sync.to` must be in a directory it can write, for example one mounted with `volumes: { "/app": vol.emptyDir() }`.
 
 ## Troubleshooting
 

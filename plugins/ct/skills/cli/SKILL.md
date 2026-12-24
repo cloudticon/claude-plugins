@@ -39,7 +39,7 @@ ct template web . -n prod -f values-prod.yaml --set replicas=3
 ct explain Deployment.spec.template.spec.containers   # field reference, offline
 ct diff web . -n prod --context prod-cluster
 ct apply web . -n prod --context prod-cluster
-ct list -n prod
+ct list -n prod --context prod-cluster
 ct delete web -n prod --context prod-cluster --dry-run
 ```
 

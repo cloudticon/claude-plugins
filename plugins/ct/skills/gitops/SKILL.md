@@ -123,7 +123,7 @@ The controller never applies manifests and reads no Secrets.
 ct build ./deploy --image ghcr.io/acme/app-ct --tag "$TAG" --set image=ghcr.io/acme/app:"$TAG" --push
 ```
 
-Packs the package, its locked dependencies, the `--set` values and the running ct into one reproducible image and prints `<image>@<digest>`. It needs a `ct.lock` written by the same ct and runs on linux/amd64 only. To test without a registry use `--output app.tar` instead of `--push`.
+Packs the package, its locked dependencies, the `--set` values and the running ct into one reproducible image and prints `<image>@<digest>`. It needs a `ct.lock` written by the same ct and runs on linux/amd64 only. The `--set` values are stored in the image, so never pass secrets there. To test without a registry use `--output app.tar` instead of `--push`.
 
 ### 2. Install the controller once per cluster
 
