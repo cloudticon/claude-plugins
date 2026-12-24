@@ -4,6 +4,7 @@
 
 ```
 ct dev [flags]                      run from the project directory (main.ct + dev.ct)
+      --confine-sync                sync only files inside the project directory, also through links
       --context string              kubeconfig context (required when stdin is not a terminal)
       --env-file string             .env file for env() ("" to skip) (default ".env")
       --name string                 release name for labels and inventory (default "dev")
@@ -19,7 +20,7 @@ Types (from `ct types . --dev`, `dev.d.ts`):
 
 ```ts
 interface SyncRule {
-  from: string;          // local path, relative to the project directory
+  from: string;          // local directory, relative to the project directory
   to: string;            // path in the container (created if missing)
   exclude?: string[];    // glob patterns; excluded paths are never deleted in the container
   polling?: boolean;     // poll instead of file system events
@@ -49,7 +50,7 @@ declare function dev(name: CtResource, config: DevConfig): void;            // a
 declare function dev(name: string, config: DevConfigWithSelector): void;    // anything, by pod labels
 declare function prompt(question: string): string;
 declare function env(name: string): string;                                 // "" when unset
-declare function env(name: string, defaultValue: string | number | boolean): string | number | boolean;
+declare function env(name: string, defaultValue: string): string;           // also number and boolean, parsed to that type
 ```
 
 `CtResource` is the union of workload names `main.ct` renders, so the editor completes them.

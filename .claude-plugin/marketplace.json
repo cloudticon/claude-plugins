@@ -9,7 +9,7 @@
     {
       "name": "ct",
       "source": "./plugins/ct",
-      "description": "Write, check, deploy and deliver ct packages: main.ct authoring, the ct CLI, ct dev, and GitOps with ct lock, ct vendor and ct render.",
+      "description": "Write, check, deploy and deliver ct packages: main.ct authoring, the ct CLI, ct dev, and GitOps with ct render or package images and ct-controller.",
       "category": "devops",
       "keywords": ["kubernetes", "ct", "cloudticon", "helm", "gitops", "flux", "argocd", "typescript"]
     }
