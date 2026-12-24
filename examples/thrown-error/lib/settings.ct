@@ -1,0 +1,10 @@
+import { configMap } from "github.com/cloudticon/k8s@v1.36.2";
+
+export function settings(opts: { name: string; data: Record<string, string> }) {
+  if (!/^[a-z0-9-]+$/.test(opts.name)) {
+    throw Object.assign(new Error(`invalid name "${opts.name}"`), {
+      code: "invalid-input", path: "name", hint: "use lowercase letters, digits and dashes",
+    });
+  }
+  return configMap(opts);
+}

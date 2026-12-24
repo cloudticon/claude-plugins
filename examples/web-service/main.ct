@@ -1,0 +1,15 @@
+import { app, config, probe, secret } from "github.com/cloudticon/k8s-factories@v1.1.0";
+
+const settings = config(`${Release.name}-env`, { LOG_LEVEL: Values.logLevel ?? "info" });
+const db = secret(`${Release.name}-db`, { keys: ["password"] });
+
+app.web({
+  name: Release.name,
+  image: Values.image,
+  ports: { http: 8080 },
+  replicas: Values.replicas,
+  resources: Values.resources,
+  probes: probe.http("/healthz"),
+  envFrom: [settings],
+  env: { DB_PASSWORD: db.key("password") },
+});

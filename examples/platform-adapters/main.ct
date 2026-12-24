@@ -1,0 +1,23 @@
+import { createPlatform, expose, secret } from "github.com/cloudticon/k8s-factories@v1.1.0";
+import { externalSecrets, serviceMonitor } from "github.com/cloudticon/k8s-factories@v1.1.0/adapters";
+
+const { app } = createPlatform({
+  gateway: { name: "public", namespace: "gateway" },
+  secrets: externalSecrets({ store: { name: "vault" } }),
+  monitoring: serviceMonitor({ interval: "30s" }),
+  defaults: { imagePullSecrets: ["ghcr"], resources: "small" },
+});
+
+const db = secret("db", {
+  keys: ["username", "password"],
+  template: { DATABASE_URL: (k) => `postgres://${k.username}:${k.password}@db:5432/app` },
+});
+
+const api = app.web({
+  name: "api",
+  image: Values.image,
+  ports: { http: 3000 },
+  env: { DATABASE_URL: db.key("DATABASE_URL") },
+  metrics: { port: "http" },
+});
+expose.http({ name: "api", hosts: [Values.host], routes: { "/": api } });

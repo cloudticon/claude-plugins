@@ -1,0 +1,38 @@
+import { configMap, cronJob, podDisruptionBudget } from "github.com/cloudticon/k8s@v1.36.2";
+import { worker } from "./lib/worker";
+
+const config = configMap({
+  name: `${Release.name}-config`,
+  data: { QUEUE_URL: Values.queueUrl },
+});
+
+for (const w of Values.workers) {
+  const d = worker(w);
+  if ((w.replicas ?? 1) > 1) {
+    podDisruptionBudget({
+      name: d.metadata.name,
+      minAvailable: 1,
+      selector: d.spec.selector,
+    });
+  }
+}
+
+cronJob({
+  name: `${Release.name}-cleanup`,
+  schedule: Values.cleanup.schedule,
+  jobTemplate: {
+    spec: {
+      template: {
+        spec: {
+          restartPolicy: "OnFailure",
+          containers: [{
+            name: "cleanup",
+            image: Values.image,
+            args: ["cleanup"],
+            envFrom: [{ configMapRef: { name: config.metadata.name } }],
+          }],
+        },
+      },
+    },
+  },
+});

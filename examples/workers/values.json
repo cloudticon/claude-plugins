@@ -1,0 +1,9 @@
+{
+  "image": "ghcr.io/acme/jobs:2.0.0",
+  "queueUrl": "amqp://rabbitmq:5672",
+  "workers": [
+    { "name": "mail", "queue": "mail", "replicas": null },
+    { "name": "billing", "queue": "billing", "replicas": 2 }
+  ],
+  "cleanup": { "schedule": "0 3 * * *" }
+}

@@ -1,0 +1,9 @@
+{
+  "host": "shop.example.com",
+  "images": {
+    "api": "ghcr.io/acme/shop-api:3.1.0",
+    "web": "ghcr.io/acme/shop-web:3.1.0",
+    "admin": "ghcr.io/acme/shop-admin:3.1.0"
+  },
+  "admin": { "enabled": false }
+}

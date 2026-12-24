@@ -1,0 +1,5 @@
+{
+  "image": "ghcr.io/acme/api:1.4.2",
+  "host": "api.example.com",
+  "logLevel": null
+}

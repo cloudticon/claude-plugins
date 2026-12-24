@@ -1,0 +1,21 @@
+import { app, expose, policy, probe, useGateway } from "github.com/cloudticon/k8s-factories@v1.1.0";
+
+useGateway({ name: "public", namespace: "gateway" });
+
+const api = app.web({ name: "api", image: Values.images.api, ports: { http: 8080 }, probes: probe.http("/healthz") });
+const web = app.web({ name: "web", image: Values.images.web, ports: { http: 3000 } });
+const admin = Values.admin.enabled
+  ? app.web({ name: "admin", image: Values.images.admin, ports: { http: 3000 } })
+  : null;
+
+expose.http({
+  name: Release.name,
+  hosts: [Values.host],
+  routes: {
+    "/api": api,
+    ...(admin ? { "/admin": admin } : {}),
+    "/": web,
+  },
+});
+
+policy.allow(web, { namespace: "gateway" }).to(api, "http");   // only web and the Gateway reach api
