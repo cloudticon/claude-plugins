@@ -1,0 +1,1 @@
+{ "name": "orders", "image": "ghcr.io/acme/orders:1.0.0", "host": "orders.example.com" }

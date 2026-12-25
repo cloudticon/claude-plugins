@@ -1,0 +1,23 @@
+import { app, config, env, expose, probe, secret, vol } from "github.com/cloudticon/k8s-factories@v1.1.0";
+
+const settings = config("api-env", { NODE_ENV: "production", LOG_LEVEL: Values.logLevel ?? "info" });
+const db = secret("api-db", { keys: ["password"] });   // the Secret already exists in the cluster
+
+const api = app.web({
+  name: "api",
+  image: Values.image,
+  ports: { http: 8080 },                     // named ports; the Service exposes the same names
+  envFrom: [settings],                       // changed values rename the ConfigMap and roll the pods
+  env: { DB_PASSWORD: db.key("password"), POD_IP: env.field("status.podIP") },
+  probes: probe.http("/healthz"),            // startup, readiness and liveness on port "http"
+  resources: "small",                        // small | medium | large | { requests, limits }
+  scaling: { min: 2, max: 5 },               // HPA + PDB; use replicas for a fixed number
+  volumes: { "/tmp": vol.emptyDir() },       // key = mount path
+});
+
+expose.ingress({
+  name: "api",
+  hosts: [Values.host],
+  className: "nginx",
+  routes: { "/": api },                      // path prefix -> app
+});

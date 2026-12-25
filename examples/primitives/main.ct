@@ -1,0 +1,23 @@
+import { deployment, service, configMap } from "github.com/cloudticon/k8s@v1.36.2";
+
+const labels = { app: Release.name };
+
+const web = deployment({
+  name: Release.name,
+  replicas: Values.replicas,
+  selector: { matchLabels: labels },
+  template: {
+    metadata: { labels },          // pod template keeps its own metadata/spec
+    spec: {
+      containers: [{ name: "web", image: Values.image, ports: [{ name: "http", containerPort: 8080 }] }],
+    },
+  },
+});
+
+service({
+  name: Release.name,
+  selector: web.spec.selector.matchLabels,   // reference, not a copy
+  ports: [{ port: 80, targetPort: "http" }],
+});
+
+configMap({ name: `${Release.name}-config`, data: { LOG_LEVEL: Values.logLevel ?? "info" } });

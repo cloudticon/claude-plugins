@@ -1,0 +1,6 @@
+import { defineFactory, configMap, z } from "github.com/cloudticon/k8s@v1.36.2";
+
+export const settings = defineFactory(
+  z.object({ name: z.string(), level: z.enum(["debug", "info"]).optional().describe("Log level (default info).") }),
+  ({ name, level }) => configMap({ name, data: { LOG_LEVEL: level ?? "info" } }),
+);

@@ -1,0 +1,22 @@
+import { deployment } from "github.com/cloudticon/k8s@v1.36.2";
+
+export interface Worker {
+  name: string;
+  queue: string;
+  replicas: number | null;
+}
+
+export function worker(w: Worker) {
+  const labels = { app: `${Release.name}-worker-${w.name}` };
+  return deployment({
+    name: labels.app,
+    replicas: w.replicas ?? 1,
+    selector: { matchLabels: labels },
+    template: {
+      metadata: { labels },
+      spec: {
+        containers: [{ name: "worker", image: Values.image, args: ["--queue", w.queue] }],
+      },
+    },
+  });
+}

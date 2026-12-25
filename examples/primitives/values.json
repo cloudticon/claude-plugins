@@ -1,0 +1,5 @@
+{
+  "image": "ghcr.io/acme/web:1.4.2",
+  "replicas": 2,
+  "logLevel": null
+}
