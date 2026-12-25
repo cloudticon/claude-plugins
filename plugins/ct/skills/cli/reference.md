@@ -11,8 +11,8 @@
 ```
 ct init [dir] [flags]
   -d, --dir string            project directory (default ".")
-      --force                 overwrite an existing main.ct and values.json (AGENTS.md and CLAUDE.md are never overwritten)
-  Writes main.ct, values.json, AGENTS.md (work loop for coding agents) and CLAUDE.md (@AGENTS.md).
+      --force                 overwrite an existing main.ct and values.json (AGENTS.md, CLAUDE.md and .gitattributes are never overwritten)
+  Writes main.ct, values.json, AGENTS.md (work loop for coding agents), CLAUDE.md (@AGENTS.md) and .gitattributes.
 
 ct template <name> <dir|repo> [flags]
   -n, --namespace string      default namespace for resources
@@ -31,11 +31,13 @@ ct check [dir] [flags]
   -f, --values stringArray    check this combination only (default: the base and each values-* file)
       --set, --set-string, --validate, --locked, --offline   as in ct template
 
-ct explain <Kind>[.<field>...] [flags]
-      --api-version string    apiVersion when the kind is served under several
+ct explain <Kind>[.<field>...] | <package> [<export>] [flags]
+      --api-version string    apiVersion when the kind is served under several (kinds only)
   -o, --output string         text or json (default text)
-  Offline field reference for built-in kinds; case-insensitive, list indexes ignored.
-  Unknown kind or field exits 2 with the closest match. CRDs are not covered.
+  Kind: offline field reference for built-in kinds; case-insensitive, list indexes ignored. CRDs are not covered.
+  Package (github.com/cloudticon/k8s-factories@v1.1.0): its exports. With an export (app.web): the options of a factory,
+  or where any other export is defined. Read from ct.lock's pin, vendor/ or the cache; downloaded only when missing.
+  Unknown kind, field or export exits 2 with the closest match.
 
 ct apply <name> <dir|repo> [flags]
   (template flags, with -o defaulting to no output, plus)
@@ -50,7 +52,7 @@ ct apply <name> <dir|repo> [flags]
 ct diff <name> <dir|repo> [flags]
   (apply flags except --dry-run, plus)
   -o, --output string         text or json (default text)
-  Prints create / change / none / prune / keep per object with a unified YAML diff; exits 0 either way.
+  Prints create / change / none / prune / keep per object with a unified YAML diff; exits 0 either way. Secret values are masked.
   -o json: [{action, apiVersion, kind, namespace, name, diff}]
 
 ct delete <name> [flags]
@@ -79,17 +81,41 @@ ct render <release file|dir> [flags]      (GitOps; see the gitops skill)
       --annotate-source       annotate objects with the main.ct position that registered them
 
 ct dev [flags]                            (see the dev skill)
+      --confine-sync          sync only files inside the project directory, also through links
       --env-file string       .env file to load ("" to skip) (default ".env")
       --context string        kubeconfig context (required when stdin is not a terminal)
       --name string           release name (default "dev")
       --create-namespace      create the namespace before apply (default true)
       --delete                delete the dev release and exit
 
+ct build [dir] [flags]                    (package image for ct-controller; see the gitops skill)
+      --image string          image repository, e.g. ghcr.io/acme/app-package (required)
+      --tag stringArray       image tag (repeatable, at least one)
+      --set, --set-string     build-time values baked into the image
+      --push                  push to the registry (credentials from the docker config)
+      --output string         write the image as a tarball (--push or --output is required)
+      --source, --revision    org.opencontainers.image.source and .revision labels
+  Prints <image>@<digest>. Same package and --set, same digest. Needs ct.lock written by this ct; linux/amd64 only.
+
+ct contract render [flags]                (runs inside a package image, started by ct-controller; not for people)
+      --contract int          render contract version, 1
+      --release-name, --namespace, --values, --package-ref   filled in by the controller
+  Prints the result envelope on stdout. To see what a package renders, use ct template.
+
+ct gen crd <file|dir|https-url>... [flags]
+  -o, --output string         output directory (default "resources"); writes <out>/<group with dashes>/<version>.ts
+      --import string         module the files import resource and z from (default "../../"); in a project pass github.com/cloudticon/k8s@v1.36.2
+
+ct gen kube <version> [flags]             (built-in kinds of a Kubernetes release, e.g. v1.37.4)
+  -o, --output, --import      as in ct gen crd
+      --group-versions strings  group-versions to generate (v1 is the core group; default: the groups of cloudticon/k8s)
+      --source string         read the OpenAPI v3 files from this directory instead of downloading them
+
 ct types [dir] [flags]
       --output string         output directory (default ~/.ct/types/<project-hash>)
       --operator              include operator globals
       --dev                   also generate dev.d.ts for dev.ct
-  values.d.ts (CtValues from the values file) and globals.d.ts (Values, Release); caches URL imports for the editor.
+  values.d.ts (CtValues from the values file) and globals.d.ts (Values, Release, hashedName); caches URL imports for the editor.
 ```
 
 ## Values layering
@@ -105,9 +131,9 @@ Objects deep-merge; arrays and scalars are replaced.
 | Exit | Meaning |
 | --- | --- |
 | 0 | success |
-| 1 | error in code, values, manifests, lock or Release files; `not-owned`, `field-conflict`, `empty-render` |
+| 1 | error in code, values, manifests, lock or Release files, or the cluster rejected a particular object (`forbidden`, `invalid-value`, `missing-field`, `unknown-field`, `unknown-kind`, `not-owned`, `field-conflict`, `error`); `empty-render` |
 | 2 | wrong use of ct (`usage`) |
-| 3 | cluster error; `namespace-not-found`, `release-locked` |
+| 3 | the cluster is unreachable or a request failed as a whole; `namespace-not-found`, `release-locked`; in `ct dev` also any failure that is not a diagnostic |
 
 ## Diagnostic codes
 
@@ -126,16 +152,18 @@ Objects deep-merge; arrays and scalars are replaced.
 | `duplicate-resource` | same kind + namespace + name twice |
 | `invalid-resource` | not a valid Kubernetes object |
 | `unknown-kind` | kind not known / CRD not served |
-| `unknown-field` | field not in the schema |
+| `unknown-field` | field not in the schema (built-in kinds, and custom resources with a registered schema) |
 | `invalid-value` | wrong type, format or admission rule; immutable field changed |
 | `missing-field` | required field missing |
 | `lock-mismatch` | ct.lock missing/invalid, import not pinned, unused pin, package not vendored |
 | `package-hash-mismatch` | package files differ from the hash in ct.lock |
 | `ct-version-mismatch` | ct.lock written by another ct version |
+| `version-conflict` | one package imported at two versions; `ct lock` selects one, or import the same tag everywhere |
 | `invalid-release` | Release file invalid, or two releases render to the same directory |
 | `secret-data` | `ct render` met a Secret with data/stringData |
+| `render-output-too-large` | a package image renders more than 4 MiB after gzip |
 | `namespace-not-found` | target namespace missing (exit 3) |
-| `forbidden` | cluster refused access |
+| `forbidden` | cluster refused access to an object (exit 1) |
 | `not-owned` | existing object belongs to no or another release |
 | `field-conflict` | another field manager owns fields the code sets |
 | `empty-render` | empty render would prune the whole release |
@@ -157,7 +185,7 @@ Objects deep-merge; arrays and scalars are replaced.
       "resource": "Deployment \"web\" (namespace \"prod\")",
       "path": "spec.replicas",
       "hint": "...",
-      "stack": [{ "file": "...", "line": 3, "column": 11, "function": "webApp" }]
+      "stack": [{ "file": "...", "line": 3, "column": 11, "function": "web" }]
     }
   ]
 }

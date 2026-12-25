@@ -36,16 +36,16 @@ To install it for everyone working in a repository, add to the repository's `.cl
 | Part | What it does |
 | --- | --- |
 | SessionStart hook | makes the `ct` CLI available (from `PATH`, or downloads the release into the plugin's data directory and puts it on `PATH`), and gives the agent a short ct primer: the full one in a ct project, one line elsewhere |
-| `ct:authoring` | writing `main.ct` and values files: `webApp`, `expose`, `createFactory`, typed primitives, `resource()` for CRDs, imports, packages |
-| `ct:cli` | the work loop (`ct check` → fix → `ct diff` → `ct apply`), every command and flag, diagnostics and exit codes, `ct.lock` |
+| `ct:authoring` | writing `main.ct` and values files: `app.*`, `expose.*`, `createPlatform`, typed primitives, `resource()` for CRDs, imports, packages |
+| `ct:cli` | the work loop (`ct check` → fix → `ct diff` → `ct apply`), every command and flag, `ct explain` for kinds and packages, `ct gen`, diagnostics and exit codes, `ct.lock` |
 | `ct:dev` | `ct dev` and `dev.ct`: file sync, port forwarding, terminal, per-developer namespaces |
-| `ct:gitops` | `ct lock`, `ct vendor`, Release files, `ct render`, Flux and Argo CD, CI verification |
+| `ct:gitops` | rendered manifests in Git (`ct lock`, `ct vendor`, Release files, `ct render`, CI verification) or package images (`ct build`, `ct-controller`, `CtRelease`), with Flux or Argo CD |
 
 Skills load automatically when a task matches; you can also call them as `/ct:cli` etc.
 
 ### Which ct the hook installs
 
-1. `CT_VERSION` from the environment, if set (e.g. `v0.1.0-beta.2`);
+1. `CT_VERSION` from the environment, if set (e.g. `v0.1.0`);
 2. otherwise the version in the project's `ct.lock` (`"ct": "v..."`), so renders that check the lock match;
 3. otherwise the latest release.
 
@@ -55,7 +55,7 @@ A `ct` already on `PATH` with the right version is used as is. The download (abo
 
 Cloud sessions do not add marketplaces that a repository declares, so install ct and the plugin in the **environment**: paste [`setup/cloud-setup.sh`](setup/cloud-setup.sh) into the environment's **Setup script** at [claude.ai/code](https://claude.ai/code), and allow `github.com` and `release-assets.githubusercontent.com` in its network access.
 
-The script installs the `ct` CLI into `/usr/local/bin` (pin it with `CT_VERSION=v0.1.0-beta.2` at the top of the script) and the `ct` plugin. Where the `claude` CLI cannot install plugins, it copies the skills into `~/.claude/skills/ct-*` and the ct primer into `~/.claude/CLAUDE.md` instead.
+The script installs the `ct` CLI into `/usr/local/bin` (pin it with `CT_VERSION=v0.1.0` at the top of the script) and the `ct` plugin. Where the `claude` CLI cannot install plugins, it copies the skills into `~/.claude/skills/ct-*` and the ct primer into `~/.claude/CLAUDE.md` instead.
 
 ## Install the skills by hand
 
@@ -87,6 +87,6 @@ setup/cloud-setup.sh                 # setup script for cloud environments
 
 ## Contributing
 
-- Keep skills in step with the ct README and `docs/` in [cloudticon/ct](https://github.com/cloudticon/ct). Examples in `authoring/examples.md` must pass `ct check`.
+- Keep skills in step with the ct README and `docs/` in [cloudticon/ct](https://github.com/cloudticon/ct). Examples in `authoring/examples.md` must pass `ct check` and `ct template`; commands and flags must exist in `ct --help`. The repository is public: use neutral names (`acme`, `app`, `example.com`).
 - Bump `version` in `plugins/ct/.claude-plugin/plugin.json` with every change; users on a pinned version get updates only when it changes.
 - Validate before pushing: `claude plugin validate . --strict`.

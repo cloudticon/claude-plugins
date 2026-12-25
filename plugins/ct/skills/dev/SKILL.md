@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Set up and run ct dev (Cloudticon), live development of a ct package on a Kubernetes cluster from a dev.ct file, with file sync into pods, port forwarding, log streaming, a terminal, and per-developer namespaces via config(), dev(), env() and prompt(). Use when the user mentions ct dev or dev.ct, wants hot reload or file sync into a pod, port forwarding, a dev namespace, or debugging ct dev errors.
+description: Set up and run ct dev (Cloudticon), live development of a ct package on a Kubernetes cluster from a dev.ct file, with file sync into pods, port forwarding, log streaming, a terminal, and per-developer namespaces via config(), dev(), env() and prompt(). Use when the user mentions ct dev or dev.ct, wants hot reload or file sync into a pod, port forwarding, a dev namespace, or debugging ct dev errors. Polish triggers - "odpal ct dev", "środowisko deweloperskie na klastrze", "synchronizuj pliki do poda", "przekieruj port z poda", "dodaj dev.ct", "hot reload w Kubernetesie", "osobny namespace dla programisty".
 ---
 
 # ct dev
@@ -50,6 +50,7 @@ dev("worker", {
 ```bash
 ct dev --context kind-dev
 ct dev --context kind-dev --env-file .env.dev
+ct dev --context kind-dev --confine-sync    # never sync files from outside the project, also through links
 ct dev --context kind-dev --delete
 ```
 
@@ -64,6 +65,10 @@ ct dev --context kind-dev --delete
 - `env(name, default)` reads the `--env-file` file (default `.env`; it wins over the process environment) and the process environment. With a number or boolean default the value is parsed to that type; a value that does not parse is an error.
 - `prompt(question)` asks once and remembers the answer per project in `~/.ct/prompt_cache/`.
 
+- `sync.from` must be an existing directory; use `exclude` to leave files out.
+- Imports of `main.ct` and `dev.ct` follow `ct.lock` and `vendor/`, as in the other commands.
+- `app.*` factories run pods as non-root without capabilities. A dev image that runs as root (such as `node:22-alpine`) then does not start: write `runAsUser: Values.runAsUser ?? undefined` in `main.ct`, declare `"runAsUser": null` in the values file and set the uid in `config({ values: { runAsUser: 1000 } })`. File sync writes as that user too, so `sync.to` must be in a directory it can write, for example one mounted with `volumes: { "/app": vol.emptyDir() }`.
+
 ## Troubleshooting
 
 | Error | Fix |
@@ -73,5 +78,7 @@ ct dev --context kind-dev --delete
 | `... has no spec.selector.matchLabels` | Jobs: pass `selector` with the pod labels |
 | `resource "x" is ambiguous` | two workloads share the name; pass `selector` |
 | `target "x": ...` (wrong option type) | fix the option shape; see reference |
+| `sync[i].from ... is not a directory` | sync copies directories; point it at one and use `exclude` |
+| `outside the project directory (--confine-sync)` | move the files into the project, or drop the flag |
 | `not-owned` | another release owns the objects: `--name <that release>` or another namespace |
 | `ports[i]: port N is out of range` | ports are 1–65535 |
