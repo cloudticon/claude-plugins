@@ -83,10 +83,16 @@ plugins/ct/
     dev/        SKILL.md  reference.md
     gitops/     SKILL.md  reference.md
 setup/cloud-setup.sh                 # setup script for cloud environments
+examples/
+  check.py                           # checks that the code in the docs works with ct
+  <name>/                            # a ct project with code from the README or a skill
+.github/workflows/check.yml          # runs check.py and validates the plugin
 ```
 
 ## Contributing
 
-- Keep skills in step with the ct README and `docs/` in [cloudticon/ct](https://github.com/cloudticon/ct). Examples in `authoring/examples.md` must pass `ct check` and `ct template`; commands and flags must exist in `ct --help`. The repository is public: use neutral names (`acme`, `app`, `example.com`).
+- Keep skills in step with the ct README and `docs/` in [cloudticon/ct](https://github.com/cloudticon/ct). Commands and flags must exist in `ct --help`. The repository is public: use neutral names (`acme`, `app`, `example.com`).
+- Every `ts` block in this README and the skills, and every values file in `authoring/examples.md`, is also in a project in `examples/`. Change both together. For a new block add a project (`examples/<name>/main.ct` with its values files); the block must be in one of its files whole, line by line, but code around it is fine. A project that is wrong on purpose lists the diagnostic codes it must give in `expected-codes`. A block that cannot be rendered goes to `EXCEPTIONS` in `examples/check.py` with the reason.
+- Check the examples with `python3 examples/check.py` (`--ct <binary>` for a ct that is not on `PATH`). CI does it with the latest ct release.
 - Bump `version` in `plugins/ct/.claude-plugin/plugin.json` with every change; users on a pinned version get updates only when it changes.
-- Validate before pushing: `claude plugin validate . --strict`.
+- Validate before pushing: `claude plugin validate . --strict` and `claude plugin validate plugins/ct --strict`.

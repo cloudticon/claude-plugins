@@ -1,0 +1,6 @@
+{
+  "image": "ghcr.io/acme/api:1.4.2",
+  "replicas": 1,
+  "resources": "small",
+  "logLevel": null
+}

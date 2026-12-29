@@ -1,0 +1,6 @@
+{
+  "image": "ghcr.io/acme/app:5.0.0",
+  "env": { "LOG_LEVEL": "info", "PUBLIC_URL": "https://app.example.com" },
+  "reportSchedule": "0 6 * * 1",
+  "cacheSize": "1Gi"
+}

@@ -1,0 +1,3 @@
+import { service } from "./platform/index";
+
+service({ name: Values.name, image: Values.image, port: 8080, host: Values.host });

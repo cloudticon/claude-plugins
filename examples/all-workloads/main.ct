@@ -1,0 +1,22 @@
+import { app, config, probe, secret, vol } from "github.com/cloudticon/k8s-factories@v1.1.0";
+
+const common = {
+  image: Values.image,
+  envFrom: [config("app-env", Values.env)],
+  env: { DATABASE_URL: secret("app-db", { keys: ["DATABASE_URL"] }).key("DATABASE_URL") },
+};
+
+// A Job cannot change in place: a new image gives it a new name.
+app.job({ ...common, name: hashedName("migrate", { image: Values.image }), args: ["migrate"], backoffLimit: 2 });
+app.worker({ ...common, name: "worker", args: ["worker"], singleton: true, volumes: { "/tmp": vol.emptyDir("1Gi") } });
+app.cron({ ...common, name: "report", args: ["report"], schedule: Values.reportSchedule, timeZone: "Europe/Warsaw" });
+
+app.stateful({
+  name: "cache",
+  image: "docker.io/valkey/valkey:8-alpine",
+  ports: { valkey: 6379 },
+  runAsUser: 999,
+  storage: { "/data": Values.cacheSize },
+  probes: probe.tcp("valkey"),
+  patch: { pod: { terminationGracePeriodSeconds: 60 }, workload: { revisionHistoryLimit: 3 } },
+});
