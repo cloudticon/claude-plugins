@@ -1,15 +1,35 @@
 ---
 name: gitops
-description: Deliver ct packages (Cloudticon) through GitOps with Flux or Argo CD - pin imports with ct lock, copy packages into a GitOps repository with ct vendor, write Release files (apiVersion ct.cloudticon.com/v1alpha1), render plain manifests with ct render, wire Flux Kustomizations or Argo CD ApplicationSets, keep image tags in a kustomize overlay, and verify rendered output in CI. Use when the user mentions ct render, ct vendor, ct lock, ct.lock, Release files, a GitOps repository, Flux, Argo CD, rendered/ directories, or errors such as lock-mismatch, package-hash-mismatch, ct-version-mismatch, invalid-release or secret-data.
+description: Deliver ct packages (Cloudticon) through GitOps with Flux or Argo CD, in two ways - rendered manifests in Git (ct lock, ct vendor, Release files, ct render, image tag overlay, CI check) or a package image rendered in the cluster (ct build, ct-controller, CtRelease, ExternalArtifact, Flux Kustomization). Use when the user mentions ct render, ct vendor, ct lock, ct.lock, ct build, ct-controller, CtRelease, Release files, a GitOps repository, Flux, Argo CD, rendered/ directories, or errors such as lock-mismatch, package-hash-mismatch, ct-version-mismatch, invalid-release, secret-data, RenderFailed, PolicyViolation or IsolationBroken. Polish triggers - "wdróż przez GitOps", "wyrenderuj do repo GitOps", "podepnij ct pod Fluxa", "podepnij pod Argo CD", "dodaj release do klastra", "zbuduj obraz paczki", "CtRelease nie wstaje", "cofnij wdrożenie", "zaktualizuj ct.lock".
 ---
 
 # ct with GitOps
 
-ct renders **before the cluster**. The rendered YAML is committed to the GitOps repository in the same pull request as the change that produced it, and Flux or Argo CD apply it with their own prune and drift detection. Nothing ct-specific runs in the cluster.
+Flux or Argo CD apply what ct renders, with their own prune and drift detection. ct gets the manifests to them in one of two ways:
+
+| | A. Rendered manifests in Git | B. Package image + `ct-controller` |
+| --- | --- | --- |
+| Rendering | `ct render` on a laptop or in CI, output committed to `rendered/` | in the cluster, in a closed Job run by the controller |
+| Git holds | package copy, Release, full manifests | a `CtRelease`: image tag and values |
+| A deploy is | a pull request with the manifest diff | an image tag bump (Flux image automation) |
+| Works with | Flux and Argo CD | Flux only |
+| Extra parts in the cluster | none | `ct-controller`, a Flux feature gate |
+| Objects | any; Secrets with data only when the Release allows it | namespaced, one namespace, no Secrets with data |
+
+**Choose A** by default: when changes are reviewed as manifests, with Argo CD, or for cluster-scoped objects and several namespaces. **Choose B** for an application that deploys on every push and whose team should not touch the GitOps repository. Both need a committed `ct.lock`. One release uses one way, never both.
 
 Templates for every file: [reference.md](reference.md).
 
-## Three places, three owners
+## Pin the package (both ways, application repository)
+
+```bash
+cd deploy
+ct lock          # writes ct.lock: every import pinned to commit + hash, plus the ct version
+ct check --locked
+git add ct.lock
+```
+
+## A. Rendered manifests in Git
 
 | What | Where | Owner |
 | --- | --- | --- |
@@ -20,27 +40,16 @@ Templates for every file: [reference.md](reference.md).
 ```
 gitops/
   vendor/github.com/acme/app/deploy/    # ct vendor: package + pinned dependencies
-  releases/krs/app.yaml                 # Release (not applied by Flux/Argo)
-  releases/krs/values-krs.yaml
-  rendered/krs/app/                     # ct render output
+  releases/prod/app.yaml                # Release (not applied by Flux/Argo)
+  releases/prod/values-prod.yaml
+  rendered/prod/app/                    # ct render output
     kustomization.yaml
     apps-v1-Deployment-app.yaml
     v1-Service-app.yaml
   apps/app/kustomization.yaml           # hand-owned overlay: image tag (optional)
 ```
 
-## Steps
-
-### 1. Pin the package (application repository)
-
-```bash
-cd deploy
-ct lock          # writes ct.lock: every import pinned to commit + hash, plus the ct version
-ct check --locked
-git add ct.lock
-```
-
-### 2. Vendor it into the GitOps repository
+### 1. Vendor the package into the GitOps repository
 
 ```bash
 # from the GitOps repository, with the application repository checked out next to it
@@ -49,10 +58,10 @@ ct vendor ../app/deploy -o vendor/github.com/acme/app/deploy
 
 The copy holds only what renders read (`main.ct` and its local imports, the top-level `values*` files, `ct.lock`) and `vendor/` with its dependencies, so rendering needs no network or credentials. ct only replaces a directory it wrote (`.ct-vendored` marker).
 
-### 3. Write the Release
+### 2. Write the Release
 
 ```yaml
-# releases/krs/app.yaml
+# releases/prod/app.yaml
 apiVersion: ct.cloudticon.com/v1alpha1
 kind: Release
 metadata:
@@ -60,18 +69,18 @@ metadata:
   namespace: app              # optional; empty leaves objects without a namespace
 spec:
   package: ../../vendor/github.com/acme/app/deploy   # relative to THIS file
-  values: [values-krs.yaml]   # next to this file, else in the package; layered on the package's values file
+  values: [values-prod.yaml]  # next to this file, else in the package; layered on the package's values file
   # allowSecretData: true     # only if a rendered Secret may carry data
 ```
 
-### 4. Render and commit
+### 3. Render and commit
 
 ```bash
 ct render releases/ -o rendered/ --locked --offline
 git add vendor releases rendered && git commit
 ```
 
-- Output mirrors the Release path: `releases/krs/app.yaml` → `rendered/krs/app/`.
+- Output mirrors the Release path: `releases/prod/app.yaml` → `rendered/prod/app/`.
 - One file per object plus a generated `kustomization.yaml` (`# Generated by ct render`).
 - Annotations on every object: `ct.cloudticon.com/release`, `ct.cloudticon.com/package`, `ct.cloudticon.com/package-hash`; `ct.cloudticon.com/source: main.ct:12:3` with `--annotate-source`.
 - No ct labels, no inventory: Flux/Argo CD prune.
@@ -79,11 +88,11 @@ git add vendor releases rendered && git commit
 - Byte-identical on every machine, so CI can compare.
 - Removes release directories it generated that no Release produces any more; never touches directories it did not generate.
 
-### 5. Point Flux or Argo CD at it
+### 4. Point Flux or Argo CD at it
 
-Flux `Kustomization.spec.path: ./rendered/krs/app` (or the overlay), `prune: true`. Argo CD: an `ApplicationSet` with a git directory generator over `rendered/krs/*`. Templates in [reference.md](reference.md).
+Flux `Kustomization.spec.path: ./rendered/prod/app` (or the overlay), `prune: true`. Argo CD: an `ApplicationSet` with a git directory generator over `rendered/prod/*`. Templates in [reference.md](reference.md).
 
-### 6. Verify in CI
+### 5. Verify in CI
 
 ```bash
 ct render releases/ -o rendered/ --locked --offline
@@ -92,14 +101,93 @@ test -z "$(git status --porcelain rendered/)"   # committed output == what sourc
 
 Use the **same ct version** that wrote `ct.lock`.
 
-## Rules
+### Rules
 
 - Never edit `rendered/` or `vendor/` by hand. Change the package or values, then re-vendor / re-render.
-- Never commit secret values. A rendered `Secret` with `data`/`stringData` fails with `secret-data`; use the cluster's secret operator (External Secrets, Infisical) and reference the Secret.
 - Image tags: keep the rendered image stable and set the tag in a hand-owned overlay outside `rendered/` (`images:` in `apps/<app>/kustomization.yaml`), so Flux image automation or Argo CD Image Updater can bump it without a re-render.
-- Upgrading ct: install the new version, run `ct lock` in the package, re-vendor, re-render, review the diff. `ct render` and `ct vendor` refuse a lock from another ct version.
 - Upgrading dependencies: `ct lock --update` in the package, then re-vendor and re-render.
 - Rollback: `git revert` the merge.
+
+## B. Package image and `ct-controller`
+
+```
+push to main ─► ct build --push ─► ghcr.io/acme/app-ct:<tag> ─► Flux image automation bumps CtRelease.spec.image
+  ─► render Job (no network, no token) ─► ct-controller publishes an ExternalArtifact ─► Flux Kustomization applies it
+```
+
+The controller never applies manifests and reads no Secrets.
+
+### 1. Build the image in the application's CI
+
+```bash
+ct build ./deploy --image ghcr.io/acme/app-ct --tag "$TAG" --set image=ghcr.io/acme/app:"$TAG" --push
+```
+
+Packs the package, its locked dependencies, the `--set` values and the running ct into one reproducible image and prints `<image>@<digest>`. It needs a `ct.lock` written by the same ct and runs on linux/amd64 only. The `--set` values are stored in the image, so never pass secrets there. To test without a registry use `--output app.tar` instead of `--push`.
+
+### 2. Install the controller once per cluster
+
+Apply `ct-controller.yaml` from the ct release (through the GitOps repository) and turn on the `ExternalArtifact` feature gate in Flux's `kustomize-controller`. The CNI must enforce NetworkPolicy. See [reference.md](reference.md#install-ct-controller).
+
+### 3. Write the `CtRelease` and its Kustomization
+
+```yaml
+apiVersion: ct.cloudticon.com/v1alpha1
+kind: CtRelease
+metadata:
+  name: app
+  namespace: app
+spec:
+  image: ghcr.io/acme/app-ct:main-7b37f7c-1797846481 # {"$imagepolicy": "flux-system:app-ct"}
+  pullSecretRef: { name: ghcr-pull }     # only for a private image
+  values:                                # optional; visible in Git, so no secrets
+    host: app.example.com
+```
+
+Values merge in this order, the last wins: the package's values file, `ct build --set`, `spec.values`. Other fields: `releaseName` (default `metadata.name`), `timeout` (`2m`, at most `10m`), `suspend`. A Flux `Kustomization` in the **same namespace** uses `sourceRef: { kind: ExternalArtifact, name: app }` and a `serviceAccountName` whose Role lists the kinds the application may create ([template](reference.md#kustomization-for-a-ctrelease)).
+
+### 4. Read the status
+
+```bash
+kubectl get ctrelease -A --context <ctx>
+kubectl describe ctrelease -n app app --context <ctx>
+```
+
+`Ready` is true when `Rendered` and `Applied` are both true for the current spec.
+
+| Condition | Reason | What to do |
+| --- | --- | --- |
+| `Rendered` | `Progressing` | wait; if the Job could not be created, the message says why |
+| | `RenderFailed` | read `status.diagnostics` (code, file, line); fix the package or `spec.values`. Not retried until the spec changes |
+| | `ImagePullFailed` | wrong tag, or missing `pullSecretRef` |
+| | `PolicyViolation` | the package renders another namespace, a cluster-scoped object or a Secret with data; move those out of the package |
+| | `IsolationBroken` | another NetworkPolicy selects the render pods and allows traffic; exclude them (see limits) |
+| | `Timeout` | raise `spec.timeout`, or look for a slow render |
+| | `ContractUnsupported`, `OutputInvalid` | the image was not built by a matching `ct build`; rebuild it, or upgrade the controller |
+| `Applied` | `ApplyPending` | Flux has not applied this revision yet |
+| | `ApplyFailed` | the Kustomization's message is copied: a kind missing from the Role, a failing health check |
+| | `NoKustomization` | no Kustomization in the namespace uses this `ExternalArtifact` |
+
+`Rendered` and `Applied` are also the reasons on success. A failed render publishes nothing: the last good version keeps running.
+
+### Rollback, hotfix, removal
+
+- Roll back: `flux suspend image update <name>`, set the previous tag in `spec.image`, commit.
+- Hotfix of the application image alone: set the package's image value in `spec.values`.
+- `spec.suspend: true` stops rendering; the published artifact stays.
+- Deleting the `CtRelease` does not remove the application. Delete the `Kustomization` (with `prune: true`) to remove it; suspend it first to keep the application.
+
+### Limits
+
+- Objects only in the `CtRelease` namespace, namespaced kinds only; at most 4 MiB of output after gzip (`render-output-too-large`).
+- `linux/amd64` nodes for the controller and the render Jobs; one controller replica. Artifacts are not persistent: after a restart the controller renders the last good state again.
+- NetworkPolicies add up. A policy with `podSelector: {}` that allows traffic breaks the isolation of render pods; give it `matchExpressions: [{ key: ct.cloudticon.com/render, operator: DoesNotExist }]`.
+- No order between objects inside one release, and no Flux `Alert` set up for you.
+
+## Rules for both
+
+- Never commit secret values. A rendered `Secret` with `data`/`stringData` is refused; use the cluster's secret operator (External Secrets, Infisical) and reference the Secret.
+- Upgrading ct: install the new version, run `ct lock` in the package, re-render (A) or rebuild (B), review the result. `ct render`, `ct vendor` and `ct build` refuse a lock from another ct version.
 - Do not run `ct apply` or `ct delete` on a release that Flux or Argo CD now manages.
 
 ## Errors
@@ -111,9 +199,11 @@ Use the **same ct version** that wrote `ct.lock`.
 | `lock-mismatch` | no `ct.lock`, import not pinned, unused pin, dependency not vendored | `ct lock` in the package, then `ct vendor` |
 | `package-hash-mismatch` | vendored files changed | re-vendor; never edit `vendor/` |
 | `ct-version-mismatch` | running ct ≠ ct in `ct.lock` | install that version, or upgrade and `ct lock` |
-| `secret-data` | rendered Secret has data | secret operator, or `spec.allowSecretData: true` |
+| `version-conflict` | a package imported at a branch and a tag, or at two branches | import the same tag everywhere, then `ct lock` |
+| `secret-data` | rendered Secret has data | secret operator, or `spec.allowSecretData: true` (way A only) |
+| `render-output-too-large` | a package image renders more than 4 MiB after gzip | fewer or smaller objects; split the package |
 | `import-outside-package` | an import leaves its package | move the file into the package |
 
 ## Not available yet
 
-Hooks for migration Jobs (use Flux `dependsOn` or write Argo/Flux annotations in `main.ct`), `--error-format github` for PR annotations, `ct diff --against`, OCI packages, a ct operator.
+Hooks for migration Jobs (use separate Flux Kustomizations with `dependsOn` and `wait`, or write Argo/Flux annotations in `main.ct`), pull request annotations from CI, and pushing rendered output as an OCI artifact.

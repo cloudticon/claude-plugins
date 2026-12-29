@@ -11,7 +11,7 @@
 # Never fails the session: problems are reported in the context instead.
 #
 # Environment:
-#   CT_VERSION       install this ct version (e.g. v0.1.0-beta.2) instead of
+#   CT_VERSION       install this ct version (e.g. v0.1.0) instead of
 #                    the one pinned in ct.lock or the latest release
 #   CT_SKIP_INSTALL  set to 1 to never download ct
 set -u

@@ -1,0 +1,28 @@
+import { createPlatform, expose, probe } from "github.com/cloudticon/k8s-factories@v1.1.0";
+import { defineFactory, z } from "github.com/cloudticon/k8s@v1.36.2";
+
+const { app } = createPlatform({
+  gateway: { name: "public", namespace: "gateway" },
+  defaults: { imagePullSecrets: ["ghcr"], resources: "small", labels: { team: "platform" } },
+});
+
+export const service = defineFactory(
+  z.object({
+    name: z.string(),
+    image: z.string(),
+    port: z.number(),
+    host: z.string(),
+    replicas: z.number().optional().describe("Number of pods (default 2)."),
+  }),
+  (o) => {
+    const web = app.web({
+      name: o.name,
+      image: o.image,
+      ports: { http: o.port },
+      replicas: o.replicas ?? 2,
+      probes: probe.http("/healthz"),
+    });
+    expose.http({ name: o.name, hosts: [o.host], routes: { "/": web } });
+    return web;
+  },
+);

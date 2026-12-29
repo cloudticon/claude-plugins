@@ -4,6 +4,7 @@
 
 ```
 ct dev [flags]                      run from the project directory (main.ct + dev.ct)
+      --confine-sync                sync only files inside the project directory, also through links
       --context string              kubeconfig context (required when stdin is not a terminal)
       --env-file string             .env file for env() ("" to skip) (default ".env")
       --name string                 release name for labels and inventory (default "dev")
@@ -11,7 +12,7 @@ ct dev [flags]                      run from the project directory (main.ct + de
       --delete                      delete the dev release and exit
 ```
 
-Exit codes as for other commands: 1 code or dev.ct problem, 2 usage, 3 cluster.
+Exit codes: 1 a diagnostic (code, values, or an object the cluster rejected), 2 usage, 3 the cluster is unreachable, `namespace-not-found`, `release-locked` or any failure that is not a diagnostic, an error in `dev.ct` included.
 
 ## dev.ct globals
 
@@ -19,7 +20,7 @@ Types (from `ct types . --dev`, `dev.d.ts`):
 
 ```ts
 interface SyncRule {
-  from: string;          // local path, relative to the project directory
+  from: string;          // local directory, relative to the project directory
   to: string;            // path in the container (created if missing)
   exclude?: string[];    // glob patterns; excluded paths are never deleted in the container
   polling?: boolean;     // poll instead of file system events
@@ -49,7 +50,7 @@ declare function dev(name: CtResource, config: DevConfig): void;            // a
 declare function dev(name: string, config: DevConfigWithSelector): void;    // anything, by pod labels
 declare function prompt(question: string): string;
 declare function env(name: string): string;                                 // "" when unset
-declare function env(name: string, defaultValue: string | number | boolean): string | number | boolean;
+declare function env(name: string, defaultValue: string): string;           // also number and boolean, parsed to that type
 ```
 
 `CtResource` is the union of workload names `main.ct` renders, so the editor completes them.
